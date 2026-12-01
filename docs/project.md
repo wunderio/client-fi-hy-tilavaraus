@@ -46,9 +46,9 @@ Deploy is ArgoCD from `k8s/` (README.md, "ArgoCD deployment"); ArgoCD took the r
 | --- | --- | --- | --- | --- |
 | Feature | `feature/*` pull requests labelled `preview` | `k8s/feature/` | silta-dev-upc | Review deploy. |
 | Staging | `master` | `k8s/staging/` | silta-dev-upc | Long-lived non-production. Cron about hourly. |
-| Production | `production` | `k8s/production/` | silta-prod-c | Public site. Hostname `tilavaraus.helsinki.fi`. Autoscaling 2–5. Cron every 5 minutes. Mailpit off. Varnish on. |
+| Production | `production` | `k8s/production/` | silta-prod-d (from 2026-11-27, behind Fastly) | Public site. Hostname `tilavaraus.helsinki.fi`. Autoscaling 2–5. Cron every 5 minutes. Mailpit off. Varnish on. |
 
-Drush aliases (`drush/sites/self.site.yml`): `local`, `master`, `prod`. `drush/Commands/SiltaAliasAlterCommands.php` fills `${REPOSITORY}` from the git remote name `client-fi-hy-tilavaraus`. `@master` uses `master-shell.client-fi-hy-tilavaraus` through `ssh.dev.silta.cloud`. `@prod` uses `production-shell.client-fi-hy-tilavaraus` through `ssh.prod.silta.cloud`.
+Drush aliases (`drush/sites/self.site.yml`): `local`, `master`, `prod`. Each remote alias names its shell pod and namespace as the SSH user on the cluster's SSH gateway, with no `-J` jump host: `@master` is `master-shell.client-fi-hy-tilavaraus@ssh.dev.silta.cloud` and `@prod` is `production-shell.client-fi-hy-tilavaraus@ssh.prod.silta.cloud`. The aliases are written out in full, so they no longer depend on `drush/Commands/SiltaAliasAlterCommands.php`.
 
 Secrets are SOPS-encrypted Kubernetes Secrets in `k8s/<overlay>/secrets/`. `settings.php` reads `ENVIRONMENT_NAME`, `WARDEN_TOKEN`, `OPTIME_URL`, and `OPTIME_API_KEY`.
 
