@@ -1,6 +1,6 @@
 ---
 # ArgoCD (the Silta ArgoCD platform): the production branch is the "production" environment on the UpCloud prod cluster
-# (silta-prod-c).
+# (silta-prod-d; silta-prod-c until 2026-11-27).
 # From k8s/staging/apps.yaml of wunderio/drupal-project (6e220badb0a3), written by silta-migrate.
 
 # Must equal the repository name in lowercase, or rendering fails.

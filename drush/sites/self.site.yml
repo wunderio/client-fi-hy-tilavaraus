@@ -1,28 +1,23 @@
 # Edit or remove this file as needed.
 # Docs at https://github.com/drush-ops/drush/blob/master/examples/example.site.yml
 #
-# ArgoCD environments (README.md, "ArgoCD deployment"). The shell host is
-# <release>-shell.<namespace>, reached through the cluster's SSH jump host; the
-# release is the branch (master, production). ${REPOSITORY} comes from
-# drush/Commands/SiltaAliasAlterCommands.php and is also the namespace.
+# ArgoCD environments (README.md, "ArgoCD deployment"). A shell pod is reached through
+# its cluster's SSH gateway, with the pod and namespace in the user name:
+# ssh <release>-shell.<namespace>@ssh.<cluster domain>
 local:
   root: ${env.DDEV_APPROOT}/${env.DDEV_DOCROOT}
   uri: https://${env.DDEV_HOSTNAME}
 
-# Staging environment (master branch, k8s/staging/), on the dev cluster.
+# Staging environment (master branch, k8s/staging/), on silta-dev-upc.
 master:
-  host: master-shell.${REPOSITORY}
-  ssh:
-    options: -J www-admin@ssh.dev.silta.cloud
-  user: www-admin
+  host: ssh.dev.silta.cloud
+  user: master-shell.client-fi-hy-tilavaraus
   root: /app/web
-  uri: https://master-${REPOSITORY}.dev.silta.cloud
+  uri: https://master-client-fi-hy-tilavaraus.dev.silta.cloud
 
-# Production environment (production branch, k8s/production/), on the prod cluster.
+# Production environment (production branch, k8s/production/), on silta-prod-d.
 prod:
-  host: production-shell.${REPOSITORY}
-  ssh:
-    options: -J www-admin@ssh.prod.silta.cloud
-  user: www-admin
+  host: ssh.prod.silta.cloud
+  user: production-shell.client-fi-hy-tilavaraus
   root: /app/web
   uri: https://tilavaraus.helsinki.fi
