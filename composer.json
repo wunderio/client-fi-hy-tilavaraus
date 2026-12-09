@@ -23,7 +23,7 @@
         "drupal/ds_chains": "^1.0@alpha",
         "drupal/easy_breadcrumb": "^2.0",
         "drupal/field_group": "^4.0",
-        "drupal/field_group_link": "^3.0@RC",
+        "drupal/field_group_link": "^3.0",
         "drupal/geofield": "^10.3",
         "drupal/geofield_map": "^11.1",
         "drupal/google_tag": "^2.0",
