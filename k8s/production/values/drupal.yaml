@@ -13,7 +13,7 @@
 php:
   image:
     repository: registry.wdr.io/client-fi-hy-tilavaraus/php
-    tag: production-20261203T143618-b29dd2b
+    tag: production-20261209T145139-0ba1da1
   drupalCoreVersion: "11"
   cron:
     drupal:
@@ -51,7 +51,7 @@ php:
 nginx:
   image:
     repository: registry.wdr.io/client-fi-hy-tilavaraus/nginx
-    tag: production-20261203T143618-b29dd2b
+    tag: production-20261209T145141-0ba1da1
   resources:
     requests:
       cpu: 50m
@@ -84,7 +84,7 @@ nginx:
 shell:
   image:
     repository: registry.wdr.io/client-fi-hy-tilavaraus/shell
-    tag: production-20261203T143614-b29dd2b
+    tag: production-20261209T145138-0ba1da1
   # In place: the live claim production-ssh-keys2 is 1M. The platform's base values set 1Gi, and
   # silta-shared cannot expand a claim, so the takeover's sync would fail on the resize.
   mount:
