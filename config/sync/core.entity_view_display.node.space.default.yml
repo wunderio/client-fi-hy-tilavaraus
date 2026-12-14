@@ -87,7 +87,7 @@ third_party_settings:
         - field_price_category
       label: 'Key Information'
       parent_name: ''
-      region: hidden
+      region: left
       weight: 3
       format_type: html_element
       format_settings:
@@ -105,7 +105,7 @@ third_party_settings:
         - field_equipment
       label: Equipment
       parent_name: ''
-      region: hidden
+      region: left
       weight: 4
       format_type: html_element
       format_settings:

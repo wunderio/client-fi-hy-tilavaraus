@@ -94,7 +94,7 @@ third_party_settings:
         - field_accessibility
       label: 'Key Information'
       parent_name: ''
-      region: hidden
+      region: ds_content
       weight: 4
       format_type: html_element
       format_settings:
@@ -131,7 +131,7 @@ third_party_settings:
         - field_price_category
       label: Price
       parent_name: ''
-      region: hidden
+      region: ds_content
       weight: 5
       format_type: html_element
       format_settings:
