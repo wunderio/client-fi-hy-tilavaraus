@@ -8,7 +8,7 @@
 # - enabled with existingSecret master-basicauth (`secrets` wrote the htpasswd file there); credentials removed from the values (nginx.basicauth)
 # - values from the secrets file: secretKeyRef to Secret client-fi-hy-tilavaraus-secrets (php.env.OPTIME_API_KEY, php.env.OPTIME_URL, php.env.WARDEN_TOKEN)
 # - data service reads an existing Secret, so ArgoCD's renders do not generate new random passwords (master-mariadb)
-# - off for the migration: a new environment's empty database would get the reference data before `data` copies the site's (drupal >=1.44.0 imports it only into an empty database, so it can go back on after the cutover) (referenceData.enabled)
+# - back on after the in-place takeover (it was off for the migration): staging is the reference environment, so it writes the dump PR environments import and never imports one itself (referenceData.enabled)
 
 php:
   image:
@@ -61,7 +61,7 @@ projectName: Tilavaraus
 referenceData:
   referenceEnvironment: master
   updateAfterDeployment: false
-  enabled: false
+  enabled: true
 mailpit:
   enabled: true
 mariadb:
