@@ -1,0 +1,4 @@
+# Changing this file triggers Build & Push Images (an empty commit does not:
+# build.yml has paths-ignore, so a push with no changed files is skipped).
+# Used to rebuild on new base images until build.yml gets workflow_dispatch.
+2026-12-17 PHP December 2026 security release (silta-php-fpm base, PHP 8.4.29)
