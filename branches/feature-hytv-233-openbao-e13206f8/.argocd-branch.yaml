@@ -1,0 +1,8 @@
+# Written by CI (update-image-tags). Do not edit.
+sourceBranch: feature/HYTV-233-openbao
+sourceCommit: 050a6ca9cf7c2de0dc37e6c83d289f13411e8958
+tagPaths:
+  values/drupal.yaml:
+    - php.image.tag
+    - nginx.image.tag
+    - shell.image.tag
