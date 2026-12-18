@@ -5,16 +5,19 @@ name: Build & Push Images
 
 on:
   push:
-    branches: ["**"]
+    # Not argocd: CI writes it. Pushes that change only k8s/ run too, so their values reach
+    # argocd (argocdBranch in k8s/<overlay>/apps.yaml).
+    branches: ["**", "!argocd"]
     paths-ignore:
-      - "k8s/**"
       - "**.md"
   pull_request:
     types: [opened, synchronize, reopened]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # A newer pull request run cancels the older one. Push runs are never cancelled: one that is publishing
+  # to the argocd branch (update-tags) must finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Read-only default; only update-tags gets contents: write.
 permissions:
@@ -231,6 +234,11 @@ jobs:
     name: Update Image Tags
     runs-on: ubuntu-latest
     needs: build-images
+    # One branch's runs publish to argocd in order and are never cut short (update-image-tags README,
+    # "Publishing to an argocd branch").
+    concurrency:
+      group: update-tags-${{ github.ref }}
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:

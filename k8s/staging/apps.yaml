@@ -13,6 +13,21 @@ apps:
     version: ">=1.44.0"
     valuesFile: values/drupal.yaml
 
-# Decrypts k8s/staging/secrets/*.sops.yaml (tenant age key) into Secrets in the namespace.
+# No SOPS files left: this overlay's Secrets come from OpenBao (externalSecrets).
 secrets:
-  enabled: true
+  enabled: false
+
+# Secrets from OpenBao (https://secrets.silta.cloud, mount client-fi-hy-tilavaraus/dev): External Secrets copies every
+# field of each key into the Secret of the same name, refreshed every 5 minutes. Change a value in
+# the OpenBao UI; pods read a changed Secret at their next start. Taking a name off deletes its Secret.
+externalSecrets:
+  - client-fi-hy-tilavaraus-secrets
+  - master-basicauth
+  - master-mariadb
+
+# Values from the argocd branch (wunderio/argocd-actions update-image-tags, "Publishing to an argocd
+# branch"): CI copies values/drupal.yaml with the new image tags to staging/values/drupal.yaml
+# there and commits nothing to the master branch. The tags in values/drupal.yaml here are only the
+# starting value and go stale. Roll back or pin a tag by pull request against argocd. To turn this
+# off, copy the tags from argocd into values/drupal.yaml in the same commit.
+argocdBranch: true

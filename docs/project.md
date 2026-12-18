@@ -40,7 +40,7 @@ The local `settings.php` case points the Optime migration at `web/modules/custom
 
 ### Remote
 
-Deploy is ArgoCD from `k8s/` (README.md, "ArgoCD deployment"); ArgoCD took the releases over from CircleCI on 2026-11-26, and `.circleci/` and the Silta deploy files were removed. GitHub Actions (`.github/workflows/build.yml`) validates, runs SonarQube, builds the php, nginx and shell images from `silta/*.Dockerfile` and commits their tags to the overlay. There is no PHPUnit job. GitHub Actions also runs Playwright (`.github/workflows/playwright.yml`) in addition to Dependabot.
+Deploy is ArgoCD from `k8s/` (README.md, "ArgoCD deployment"); ArgoCD took the releases over from CircleCI on 2026-11-26, and `.circleci/` and the Silta deploy files were removed. GitHub Actions (`.github/workflows/build.yml`) validates, runs SonarQube, builds the php, nginx and shell images from `silta/*.Dockerfile` and publishes the overlay's values with their tags to the `argocd` branch, which ArgoCD reads (`argocdBranch: true` in each `apps.yaml`). There is no PHPUnit job. GitHub Actions also runs Playwright (`.github/workflows/playwright.yml`) in addition to Dependabot.
 
 | Environment | Branch | Overlay | Cluster | Role |
 | --- | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ Deploy is ArgoCD from `k8s/` (README.md, "ArgoCD deployment"); ArgoCD took the r
 
 Drush aliases (`drush/sites/self.site.yml`): `local`, `master`, `prod`. Each remote alias names its shell pod and namespace as the SSH user on the cluster's SSH gateway, with no `-J` jump host: `@master` is `master-shell.client-fi-hy-tilavaraus@ssh.dev.silta.cloud` and `@prod` is `production-shell.client-fi-hy-tilavaraus@ssh.prod.silta.cloud`. The aliases are written out in full, so they no longer depend on `drush/Commands/SiltaAliasAlterCommands.php`.
 
-Secrets are SOPS-encrypted Kubernetes Secrets in `k8s/<overlay>/secrets/`. `settings.php` reads `ENVIRONMENT_NAME`, `WARDEN_TOKEN`, `OPTIME_URL`, and `OPTIME_API_KEY`.
+Secrets are keys in OpenBao (`https://secrets.silta.cloud`, mounts `client-fi-hy-tilavaraus/dev` and `client-fi-hy-tilavaraus/prod-d`), which External Secrets copies into Kubernetes Secrets; each overlay's `apps.yaml` lists them under `externalSecrets`. `settings.php` reads `ENVIRONMENT_NAME`, `WARDEN_TOKEN`, `OPTIME_URL`, and `OPTIME_API_KEY`.
 
 The admin environment bar is `$settings['simple_environment_indicator']` in `settings.php`. Production is `#d4000f Production`. Other values: Feature `#5c6b73`, Master `#004984`, Stage `#e56716`, Dev `#6f42c1`, Local `#88b700`.
 

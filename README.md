@@ -34,7 +34,7 @@ Config lives in `config/sync`. Splits:
 
 `production` turns every split off. Stage file proxy on non-production environments fetches files from <https://tilavaraus.helsinki.fi>.
 
-ArgoCD deploys `master` (staging) and `production` from `k8s/`. GitHub Actions (`.github/workflows/build.yml`) validates, analyzes, builds the images (Dockerfiles in `silta/`) and commits their tags. See "ArgoCD deployment".
+ArgoCD deploys `master` (staging) and `production` from `k8s/`. GitHub Actions (`.github/workflows/build.yml`) validates, analyzes, builds the images (Dockerfiles in `silta/`) and publishes their tags to the `argocd` branch. See "ArgoCD deployment".
 
 Staging cron is hourly. Production cron is every five minutes, with autoscaling from 2 to 5 replicas. The production hostname is <https://tilavaraus.helsinki.fi>.
 
@@ -61,7 +61,7 @@ The admin bar colors are set in `settings.php`:
 
 ## Secrets
 
-Secrets are SOPS-encrypted Kubernetes Secrets in `k8s/<overlay>/secrets/` (see "ArgoCD deployment", "Secrets"). Do not commit decrypted copies. Names read from the environment in `web/sites/default/settings.php`:
+Secrets are in OpenBao (<https://secrets.silta.cloud>, on the Wunder VPN), not in git. External Secrets copies them into Kubernetes Secrets (see "ArgoCD deployment", "Secrets"). Never commit a secret value. Names read from the environment in `web/sites/default/settings.php`:
 
 - `ENVIRONMENT_NAME`
 - `WARDEN_TOKEN` (production)
@@ -107,18 +107,36 @@ The platform side lives in the Silta ArgoCD platform.
   environment only while it carries the `preview` label (create the label in the repository if
   it does not exist yet). Removing the label or closing the pull request deletes the environment.
 - `.github/workflows/build.yml` builds the images on each push to a branch with an overlay
-  here, pushes them to `registry.wdr.io/<repository>/` and commits the new tags to
-  `k8s/<overlay>/values/drupal.yaml`. ArgoCD deploys that commit. Other branches and pull
-  requests are validated only.
+  here, pushes them to `registry.wdr.io/<repository>/` and copies
+  `k8s/<overlay>/values/drupal.yaml`, with the new tags, to the `argocd` branch, which ArgoCD
+  reads (see "The argocd branch"). CI commits nothing to the branch it built. Other branches and
+  pull requests are validated only.
 
 Add `k8s/develop/` or `k8s/production/` (copies of `k8s/staging/`) to deploy the `develop` or
 `production` branch too. CI updates the tags of `main`/`master`, `develop`, `production` and pull
 request branches, so a release is a merge to `production`: CI builds the `production` images,
-commits their tags to `k8s/production/values/` and ArgoCD deploys that commit. Until
+publishes their tags to `production/values/drupal.yaml` on `argocd` and ArgoCD deploys them. Until
 `k8s/production/` exists, `production` builds no images. To set production tags
 by hand instead, remove `production: "true"` from `build.yml`. Every project needs
 `k8s/staging/apps.yaml` on `main`/`master`: the staging environment creates the project's ArgoCD
 project.
+
+### The argocd branch
+
+Every overlay's `apps.yaml` sets `argocdBranch: true` (since 2026-12-18). ArgoCD still reads
+`apps.yaml` from the working branch, but takes each environment's values from the `argocd`
+branch: `staging/values/drupal.yaml`, `production/values/drupal.yaml`, and
+`branches/<branch slug>/values/drupal.yaml` for a pull request's head branch. CI writes them on
+each push; nobody works on `argocd`, and an organisation ruleset lets only the ArgoCD GitHub App
+push to it.
+
+- Change values in `k8s/<overlay>/values/drupal.yaml` as before. They deploy once CI has copied
+  them, together with the images built from the same push.
+- The image tags in `k8s/<overlay>/values/` are only the starting value and go stale. Leave them.
+- Roll back or pin an image: a pull request against `argocd` that edits the tag in
+  `<environment>/values/drupal.yaml`, or reverts CI's commit. The next build replaces it.
+- Turn it off: in one commit, remove `argocdBranch` and copy the current tags from `argocd` into
+  `k8s/<overlay>/values/drupal.yaml`. Removing the key alone deploys the stale tags.
 
 _From the ArgoCD section of the [wunderio/drupal-project](https://github.com/wunderio/drupal-project) template, commit `6e220badb0a3`; the environments, Secrets and cutover below are this site's (silta-migrate)._
 
@@ -152,71 +170,23 @@ Staging is at `https://master-client-fi-hy-tilavaraus.dev.silta.cloud` and a pul
 
 ### Secrets
 
-Put Kubernetes Secrets in `k8s/<overlay>/secrets/<name>.sops.yaml`, encrypt them, and set
-`secrets.enabled: true` in that overlay's `apps.yaml`. `.sops.yaml` encrypts them to the shared
-tenant key, which only ArgoCD can decrypt:
+Secrets are keys in OpenBao (<https://secrets.silta.cloud>, on the Wunder VPN; log in with
+Keycloak). Each key is one Kubernetes Secret, and each of its fields a key of that Secret. External
+Secrets copies them into the namespace every 5 minutes; pods read a Secret when they start, so
+restart them after a change. The overlay's `apps.yaml` lists the keys under `externalSecrets`.
+Moved from SOPS files in git on 2026-12-18.
 
-```bash
-sops --encrypt --in-place k8s/staging/secrets/app.sops.yaml
-```
+| Mount | Environments | Keys (Secrets) | Fields |
+| --- | --- | --- | --- |
+| `client-fi-hy-tilavaraus/dev` | staging (and PR environments, which read staging's) | `client-fi-hy-tilavaraus-secrets` | `OPTIME_API_KEY`, `OPTIME_URL`, `WARDEN_TOKEN` |
+| | | `master-mariadb` | `mariadb-root-password`, `mariadb-password` |
+| | | `master-basicauth` | `.htaccess` |
+| `client-fi-hy-tilavaraus/prod-d` | production | `client-fi-hy-tilavaraus-secrets` | `OPTIME_API_KEY`, `OPTIME_URL`, `WARDEN_TOKEN` |
+| | | `production-mariadb` | `mariadb-root-password`, `mariadb-password` |
 
-A file may hold only `apiVersion: v1`, `kind: Secret` objects in the project's namespace;
-anything else fails the deployment. Never commit a decrypted file.
-
-This site's Secrets, by key name (`migrate.py secrets` writes them; values never go in git):
-
-```yaml
-# k8s/staging/secrets/secrets.sops.yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: client-fi-hy-tilavaraus-secrets
-  namespace: client-fi-hy-tilavaraus
-stringData:
-  OPTIME_API_KEY: "<value>"
-  OPTIME_URL: "<value>"
-  WARDEN_TOKEN: "<value>"
----
-# k8s/staging/secrets/mariadb.sops.yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: master-mariadb
-  namespace: client-fi-hy-tilavaraus
-stringData:
-  mariadb-root-password: "<value>"
-  mariadb-password: "<value>"
----
-# k8s/staging/secrets/basicauth.sops.yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: master-basicauth
-  namespace: client-fi-hy-tilavaraus
-stringData:
-  .htaccess: "<value>"
----
-# k8s/production/secrets/secrets.sops.yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: client-fi-hy-tilavaraus-secrets
-  namespace: client-fi-hy-tilavaraus
-stringData:
-  OPTIME_API_KEY: "<value>"
-  OPTIME_URL: "<value>"
-  WARDEN_TOKEN: "<value>"
----
-# k8s/production/secrets/mariadb.sops.yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: production-mariadb
-  namespace: client-fi-hy-tilavaraus
-stringData:
-  mariadb-root-password: "<value>"
-  mariadb-password: "<value>"
-```
+To add a Secret, create the key in the environment's mount and add its name to `externalSecrets`
+in that overlay's `apps.yaml`. Taking a name off the list deletes its Secret. The database
+passwords must match the running database: do not change them in OpenBao alone.
 
 ### Cutover
 
