@@ -1,0 +1,8 @@
+# Written by CI (update-image-tags). Do not edit.
+sourceBranch: master
+sourceCommit: c0ce3e8c1af8a77372d52680bfb711e8aa7053ac
+tagPaths:
+  values/drupal.yaml:
+    - php.image.tag
+    - nginx.image.tag
+    - shell.image.tag
