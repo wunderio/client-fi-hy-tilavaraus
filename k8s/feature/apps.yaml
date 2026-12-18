@@ -13,6 +13,13 @@ apps:
     version: ">=1.44.0"
     valuesFile: values/drupal.yaml
 
-# Set to true once k8s/feature/secrets/ holds SOPS-encrypted Secrets (README.md).
+# PR environments write no Secrets: they read staging's, which come from OpenBao, in the same namespace.
 secrets:
   enabled: false
+
+# Values from the argocd branch (wunderio/argocd-actions update-image-tags, "Publishing to an argocd
+# branch"): CI copies values/drupal.yaml with the new image tags to branches/<branch slug>/values/drupal.yaml
+# there and commits nothing to the feature branch. The tags in values/drupal.yaml here are only the
+# starting value and go stale. Roll back or pin a tag by pull request against argocd. To turn this
+# off, copy the tags from argocd into values/drupal.yaml in the same commit.
+argocdBranch: true
