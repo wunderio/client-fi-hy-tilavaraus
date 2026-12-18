@@ -18,7 +18,7 @@ alwaysApply: true
   - Vendor directories and dependencies
   - Temporary files, logs, and cache files
   - Sensitive deployment files:
-    - decrypted k8s/*/secrets/*.sops.yaml files
+    - secret values copied from OpenBao or from Kubernetes Secrets
 
 ## Key Project Files
 - **Configuration & Setup**
